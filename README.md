@@ -291,6 +291,7 @@ Yeni gönderiyi `shipments().create(...)` ile `isReturn=true` göndererek oluşt
   - İsterseniz Map listeleriyle de çalışabilirsiniz: `listCities`, `listDistricts`
 
 - Organizasyonlar
+  - `var org = client.organizations().getCurrent();` API token’ının bağlı olduğu organizasyonu getirir. `org.getOrganizationID()` organizasyonun kimliğidir. Varsayılan gönderici adresi tanımlı değilse `org.getDefaultSenderAddressID()` değeri `null` olur.
   - Bakiye: `client.organizations().getBalance(orgId)`
 
 ## Örnek Çalıştırma
