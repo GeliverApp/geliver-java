@@ -6,10 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `0.5.0` sürümü için hazırlandı.
-- English: These changes are prepared for version `0.5.0`.
+- Türkçe: Bu değişiklikler `0.6.0` sürümü için hazırlandı.
+- English: These changes are prepared for version `0.6.0`.
 
 ## Türkçe
+
+### 0.6.0
+
+- `organizations().getCurrent()` API token’ına bağlı organizasyonun kimliğini ve varsa varsayılan gönderici adresinin kimliğini döndürür.
 
 ### 0.5.0
 
@@ -37,6 +41,10 @@ This file documents notable changes in the SDK.
 - Return shipment örneğindeki ilerleme çıktısı, generated offer model tipiyle uyumlu hale getirildi.
 
 ## English
+
+### 0.6.0
+
+- `organizations().getCurrent()` returns the organization ID for the API token and the default sender address ID, if configured.
 
 ### 0.5.0
 
