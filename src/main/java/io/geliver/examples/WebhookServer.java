@@ -31,8 +31,8 @@ public final class WebhookServer {
                     return;
                 }
                 String deliveryId = exchange.getRequestHeaders().getFirst("X-Geliver-Delivery-Id");
-                // Insert deliveryId under a unique key and apply the update in one DB transaction.
-                // A committed duplicate gets 2xx. Roll back transient failures and return 5xx.
+                // If processing for deliveryId already succeeded, return 2xx without repeating it.
+                // On a transient failure, return 5xx so the same delivery can be retried.
                 var event = mapper.readValue(body, WebhookUpdateTrackingRequest.class);
                 if ("TRACK_UPDATED".equals(event.getEvent())) {
                     System.out.println("Tracking update: " + deliveryId + " " + event.getShipment().getTrackingNumber());
