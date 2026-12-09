@@ -253,20 +253,30 @@ Yeni gönderiyi `shipments().create(...)` ile `isReturn=true` göndererek oluşt
   - Oluştur: `client.webhooks().create("https://example.com/webhook", null)`
   - Listele: `client.webhooks().list()`
   - Sil: `client.webhooks().delete(webhookId)`
-  - Test: `client.webhooks().test("price.updated", "https://example.com/webhook")`
-  - Minimal örnek:
+  - İmzalı test için `client.webhooks().testById(webhookId)` çağrısını kullanın. Yalnızca tür ve URL ile yapılan test imzasız gönderilir.
+  - [Webhook alıcısı örneği](src/main/java/io/geliver/examples/WebhookServer.java)
 
-    ```java
-    import com.fasterxml.jackson.databind.ObjectMapper;
-    import io.geliver.sdk.models.WebhookUpdateTrackingRequest;
+Webhook oluşturma yanıtındaki `data.secret` yalnızca bir kez döner. Bu değeri alıcıda `GELIVER_WEBHOOK_SECRET` olarak saklayın. JSON'u ayrıştırmadan önce ham gövdeyi doğrulayın. SDK, `X-Geliver-Timestamp`, `X-Geliver-Delivery-Id` ve `X-Geliver-Signature` başlıklarıyla HMAC-SHA256 imzasını ve ±5 dakikalık zaman aralığını kontrol eder.
 
-    var mapper = new ObjectMapper();
-    var evt = mapper.readValue(body, WebhookUpdateTrackingRequest.class);
-    if ("TRACK_UPDATED".equals(evt.getEvent())) {
-      var shipment = evt.getShipment();
-      System.out.println("Tracking update: " + shipment.getTrackingUrl() + " " + shipment.getTrackingNumber());
-    }
-    ```
+İmzalanan veri, UTF-8 olarak kodlanmış `timestamp + "." + deliveryID + "."` öneki ile ham gövde baytlarının birleşimidir. Anahtar `data.secret` metninin UTF-8 baytlarıdır. Backend sonucu `v1=<hex>` biçiminde gönderir. Geçersiz imzayı 401 ile reddedin. İmzasız eski bir aboneliği imzalı kullanmak için yeniden oluşturun.
+
+**Tekrar teslimat (idempotency).** Backend bir teslimatı yeniden denerken aynı ID'yi kullanır. İmzayı doğruladıktan sonra aşağıdaki PostgreSQL sorgusunu iş değişikliğiyle aynı transaction içinde çalıştırın. `webhook_receipts.delivery_id` alanı `text PRIMARY KEY` olmalıdır.
+
+```sql
+INSERT INTO webhook_receipts (delivery_id) VALUES ($1)
+ON CONFLICT (delivery_id) DO NOTHING
+RETURNING delivery_id;
+```
+
+Satır dönerse iş değişikliğini uygulayıp commit edin. Satır dönmezse teslimat daha önce işlenmiştir. Her iki durumda da başarılı işlemden sonra 2xx dönün. Geçici bir hata olursa rollback yapıp 5xx dönün ki aynı teslimat tekrar işlenebilsin.
+
+```java
+if (!Webhooks.verify(rawBody, exchange.getRequestHeaders(), secret)) {
+    exchange.sendResponseHeaders(401, -1);
+    return;
+}
+String deliveryId = exchange.getRequestHeaders().getFirst("X-Geliver-Delivery-Id");
+```
 
 - Kendi Kargo Anlaşmanız (Provider Accounts)
 
