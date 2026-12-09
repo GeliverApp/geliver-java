@@ -17,6 +17,9 @@ public class WebhooksResource {
     public Map<String,Object> delete(String webhookId) {
         return c.request("DELETE", "/webhook/"+encode(webhookId), null, null, Map.class);
     }
+    public Map<String,Object> testById(String webhookId) {
+        return c.request("PUT", "/webhook", null, Map.of("id", webhookId), Map.class);
+    }
     public Map<String,Object> test(String type, String url) {
         var body = Map.of("type", type, "url", url);
         return c.request("PUT", "/webhook", null, body, Map.class);
