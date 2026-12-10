@@ -21,20 +21,14 @@ public class ReturnShipment {
         System.out.println("Return shipment: " + returned.getId());
         System.out.println("Label is not purchased yet. This example waits for offers and buys it with acceptOffer.");
 
-        Shipment current = returned;
-        long deadline = System.currentTimeMillis() + 60_000L;
-        while (current.getOffers() == null || current.getOffers().getCheapest() == null || current.getOffers().getCheapest().getId() == null) {
-            if (System.currentTimeMillis() >= deadline) {
-                System.err.println("Timed out waiting for return offers.");
-                return;
-            }
-            var progress = current.getOffers() != null ? current.getOffers().getPercentageCompleted() : java.math.BigDecimal.ZERO;
-            System.out.println("Waiting offers... " + progress + "%");
-            Thread.sleep(1000L);
-            current = client.shipments().get(returned.getId());
+        var offers = returned.getOffers();
+        if (offers == null || !offers.isReady()) offers = client.shipments().waitForOffers(returned.getId());
+        if (offers.getCheapest() == null || offers.getCheapest().getId() == null) {
+            System.err.println("No cheapest offer available for this return");
+            return;
         }
 
-        Transaction tx = client.transactions().acceptOffer(current.getOffers().getCheapest().getId());
+        Transaction tx = client.transactions().acceptOffer(offers.getCheapest().getId());
         System.out.println("Transaction: " + tx.getId());
         System.out.println("Purchased return shipment: " + (tx.getShipment() != null ? tx.getShipment().getId() : null));
     }
