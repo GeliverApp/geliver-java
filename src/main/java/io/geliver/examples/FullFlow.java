@@ -60,7 +60,8 @@ public class FullFlow {
         });
 
         var offers = s.getOffers();
-        if (offers == null || offers.getCheapest() == null) {
+        if (offers == null || !offers.isReady()) offers = client.shipments().waitForOffers(s.getId());
+        if (offers.getCheapest() == null || offers.getCheapest().getId() == null) {
             System.err.println("Error: No cheapest offer available");
             System.exit(1);
         }
