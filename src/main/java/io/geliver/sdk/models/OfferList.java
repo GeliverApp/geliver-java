@@ -36,6 +36,6 @@ public class OfferList {
     }
 
     public boolean isReady() {
-        return (percentageCompleted != null && percentageCompleted.doubleValue() == 100.0) || cheapest != null;
+        return (percentageCompleted != null && percentageCompleted.compareTo(BigDecimal.valueOf(100)) == 0) || cheapest != null;
     }
 }

@@ -6,10 +6,14 @@ This file documents notable changes in the SDK.
 
 ## Sürüm / Version
 
-- Türkçe: Bu değişiklikler `0.7.1` sürümü için hazırlandı.
-- English: These changes are prepared for version `0.7.1`.
+- Türkçe: Bu değişiklikler `0.8.0` sürümü için hazırlandı.
+- English: These changes are prepared for version `0.8.0`.
 
 ## Türkçe
+
+### 0.8.0
+
+- Adresleri `addresses().list(...)` ile listeleyebilir ve `delete(id)` ile silebilirsiniz. `shipments().waitForOffers(id)` hazır teklifleri döndürür.
 
 ### 0.7.1
 
@@ -45,6 +49,10 @@ This file documents notable changes in the SDK.
 - Return shipment örneğindeki ilerleme çıktısı, generated offer model tipiyle uyumlu hale getirildi.
 
 ## English
+
+### 0.8.0
+
+- List and delete saved addresses with `addresses().list(...)` and `delete(id)`. Poll for ready offers with `shipments().waitForOffers(id)`.
 
 ### 0.7.1
 

@@ -1,11 +1,11 @@
 package io.geliver.sdk;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonProperty;
+import io.geliver.sdk.models.OfferList;
 import io.geliver.sdk.models.Shipment;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 
 public class ShipmentsResource {
     private final GeliverClient c;
@@ -60,6 +60,25 @@ public class ShipmentsResource {
     }
 
     public Shipment get(String shipmentId) { return c.request("GET", "/shipments/" + encode(shipmentId), null, null, Shipment.class); }
+
+    /** Poll once per second for up to 60 attempts, returning the completed or first purchasable offers. */
+    public OfferList waitForOffers(String shipmentId) throws InterruptedException, TimeoutException {
+        return waitForOffers(shipmentId, 60, 1000);
+    }
+
+    /** Fetch immediately and pause between attempts while offers are pending. */
+    public OfferList waitForOffers(String shipmentId, int maxAttempts, long intervalMillis)
+            throws InterruptedException, TimeoutException {
+        if (maxAttempts < 1 || intervalMillis < 0) {
+            throw new IllegalArgumentException("maxAttempts must be positive and intervalMillis nonnegative");
+        }
+        for (int attempt = 0; attempt < maxAttempts; attempt++) {
+            if (attempt > 0) Thread.sleep(intervalMillis);
+            OfferList offers = get(shipmentId).getOffers();
+            if (offers != null && offers.isReady()) return offers;
+        }
+        throw new TimeoutException("Timed out waiting for shipment offers");
+    }
 
     public Shipment updatePackage(String shipmentId, Map<String, Object> body) {
         Map<String,Object> copy = new HashMap<>(body);
