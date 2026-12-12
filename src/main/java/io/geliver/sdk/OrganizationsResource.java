@@ -13,7 +13,7 @@ public class OrganizationsResource {
     }
 
     public Map<String,Object> getBalance(String organizationId) {
-        return c.request("GET", "/organizations/" + encode(organizationId) + "/balance", null, null, Map.class);
+        return c.request("GET", "/organizations/" + encode(organizationId) + "/balance", null, null, Map.class, false);
     }
     private static String encode(String s) { return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8); }
 }

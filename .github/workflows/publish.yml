@@ -28,4 +28,4 @@ jobs:
         env:
           MAVEN_GPG_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: mvn -B -ntp -P release -DskipTests -Dcentral.autoPublish=true -Dcentral.waitUntil=published deploy
+        run: mvn -B -ntp -P release -Dcentral.autoPublish=true -Dcentral.waitUntil=published clean deploy

@@ -22,7 +22,13 @@ public class ShipmentsResource {
         }
     }
 
-    public Shipment create(Map<String, Object> body) {
+    private static void normalizeMeasurements(Map<String, Object> body) {
+        for (String key : new String[]{"length", "width", "height", "weight"}) {
+            body.computeIfPresent(key, (k, value) -> String.valueOf(value));
+        }
+    }
+
+    static Map<String, Object> normalizeShipment(Map<String, Object> body) {
         Map<String,Object> copy = new HashMap<>(body == null ? Map.of() : body);
         validateAddresses(copy);
         Object rv = copy.get("recipientAddress");
@@ -33,30 +39,23 @@ public class ShipmentsResource {
         Object ov = copy.get("order");
         if (ov instanceof Map<?,?> omap) {
             @SuppressWarnings("unchecked") Map<String,Object> m = new HashMap<>((Map<String,Object>)omap);
-            if (!m.containsKey("sourceCode") || m.get("sourceCode") == null || String.valueOf(m.get("sourceCode")).isEmpty()) {
+            if (!m.containsKey("sourceCode") || m.get("sourceCode") == null || String.valueOf(m.get("sourceCode")).isBlank()) {
                 m.put("sourceCode", "SDK");
             }
             copy.put("order", m);
         }
-        return c.request("POST", "/shipments", null, copy, Shipment.class);
+        normalizeMeasurements(copy);
+        return copy;
+    }
+
+    public Shipment create(Map<String, Object> body) {
+        return c.request("POST", "/shipments", null, normalizeShipment(body), Shipment.class);
     }
 
     public Shipment createTest(Map<String, Object> body) {
-        Map<String,Object> copy = new HashMap<>(body);
-        Object ov2 = copy.get("order");
-        if (ov2 instanceof Map<?,?> omap2) {
-            @SuppressWarnings("unchecked") Map<String,Object> m2 = new HashMap<>((Map<String,Object>)omap2);
-            if (!m2.containsKey("sourceCode") || m2.get("sourceCode") == null || String.valueOf(m2.get("sourceCode")).isEmpty()) {
-                m2.put("sourceCode", "SDK");
-            }
-            copy.put("order", m2);
-        }
+        var copy = normalizeShipment(body);
         copy.put("test", true);
-        // normalize dimension fields to String
-        for (var k : new String[]{"length","width","height","weight"}) {
-            if (copy.containsKey(k) && copy.get(k) != null) copy.put(k, String.valueOf(copy.get(k)));
-        }
-        return create(copy);
+        return c.request("POST", "/shipments", null, copy, Shipment.class);
     }
 
     public Shipment get(String shipmentId) { return c.request("GET", "/shipments/" + encode(shipmentId), null, null, Shipment.class); }
@@ -82,9 +81,7 @@ public class ShipmentsResource {
 
     public Shipment updatePackage(String shipmentId, Map<String, Object> body) {
         Map<String,Object> copy = new HashMap<>(body);
-        for (var k : new String[]{"length","width","height","weight"}) {
-            if (copy.containsKey(k) && copy.get(k) != null) copy.put(k, String.valueOf(copy.get(k)));
-        }
+        normalizeMeasurements(copy);
         return c.request("PATCH", "/shipments/" + encode(shipmentId), null, copy, Shipment.class);
     }
 
