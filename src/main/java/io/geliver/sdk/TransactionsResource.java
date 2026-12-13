@@ -43,7 +43,7 @@ public class TransactionsResource {
             wrapperProviderAccountID = body.get("providerAccountID");
         }
 
-        Map<String, Object> shipment = normalizeShipment(shipmentBody);
+        Map<String, Object> shipment = ShipmentsResource.normalizeShipment(shipmentBody);
         Map<String, Object> wrapper = new HashMap<>();
         wrapper.put("shipment", shipment);
         if (wrapperProviderServiceCode != null) shipment.remove("providerServiceCode");
@@ -63,30 +63,6 @@ public class TransactionsResource {
     /** Explicit helper that takes a shipment-like payload and posts it to /transactions. */
     public Transaction createFromShipment(Object shipment) {
         return create(shipment);
-    }
-
-    private Map<String, Object> normalizeShipment(Map<String, Object> body) {
-        Map<String, Object> copy = new HashMap<>(body == null ? Map.of() : body);
-        ShipmentsResource.validateAddresses(copy);
-        Object rv = copy.get("recipientAddress");
-        if (rv instanceof Map<?,?> rmap) {
-            @SuppressWarnings("unchecked") Map<String,Object> m = new HashMap<>((Map<String,Object>)rmap);
-            Object ph = m.get("phone");
-            if (ph == null || String.valueOf(ph).isBlank()) throw new IllegalArgumentException("recipientAddress.phone is required");
-            copy.put("recipientAddress", m);
-        }
-        Object ov = copy.get("order");
-        if (ov instanceof Map<?,?> omap) {
-            @SuppressWarnings("unchecked") Map<String,Object> m = new HashMap<>((Map<String,Object>)omap);
-            if (!m.containsKey("sourceCode") || m.get("sourceCode") == null || String.valueOf(m.get("sourceCode")).isBlank()) {
-                m.put("sourceCode", "SDK");
-            }
-            copy.put("order", m);
-        }
-        for (var k : new String[]{"length","width","height","weight"}) {
-            if (copy.containsKey(k) && copy.get(k) != null) copy.put(k, String.valueOf(copy.get(k)));
-        }
-        return copy;
     }
 
     private Map<String, Object> toMap(Object body) {

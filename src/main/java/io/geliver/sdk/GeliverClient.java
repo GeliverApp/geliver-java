@@ -21,7 +21,7 @@ import java.util.Map;
 
 public class GeliverClient {
     public static final String DEFAULT_BASE_URL = "https://api.geliver.io/api/v1";
-    public static final String VERSION = "0.8.0";
+    public static final String VERSION = "0.8.1";
     public static final String DEFAULT_USER_AGENT = "geliver-java/" + VERSION;
 
     private final String baseUrl;
@@ -103,6 +103,10 @@ public class GeliverClient {
     }
 
     <T> T request(String method, String path, Map<String, ?> query, Object body, Class<T> outClass) {
+        return request(method, path, query, body, outClass, true);
+    }
+
+    <T> T request(String method, String path, Map<String, ?> query, Object body, Class<T> outClass, boolean unwrapData) {
         try {
             String url = baseUrl + path;
             if (query != null && !query.isEmpty()) {
@@ -146,7 +150,7 @@ public class GeliverClient {
                     root = null;
                 }
                 if (res.statusCode() >= 400) {
-                    if (shouldRetry(res.statusCode()) && attempt < maxRetries) {
+                    if (shouldRetry(method, res.statusCode()) && attempt < maxRetries) {
                         attempt++;
                         backoff(attempt);
                         continue;
@@ -170,7 +174,7 @@ public class GeliverClient {
                         String addl = root.has("additionalMessage") ? root.get("additionalMessage").asText(null) : null;
                         throw new GeliverApiException(msg, res.statusCode(), code, addl, root);
                     }
-                    if (root.has("data")) {
+                    if (unwrapData && root.has("data")) {
                         return mapper.treeToValue(root.get("data"), outClass);
                     }
                 }
@@ -223,7 +227,7 @@ public class GeliverClient {
                     root = null;
                 }
                 if (res.statusCode() >= 400) {
-                    if (shouldRetry(res.statusCode()) && attempt < maxRetries) {
+                    if (shouldRetry(method, res.statusCode()) && attempt < maxRetries) {
                         attempt++;
                         backoff(attempt);
                         continue;
@@ -288,8 +292,9 @@ public class GeliverClient {
         }
     }
 
-    static boolean shouldRetry(int status) {
-        return status == 429 || status >= 500;
+    static boolean shouldRetry(String method, int status) {
+        // A failed write may already have been processed by the server.
+        return "GET".equals(method) && (status == 429 || status >= 500);
     }
 
     static void backoff(int attempt) {
